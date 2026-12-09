@@ -112,7 +112,7 @@ class ProjectControllerTest {
         mockMvc.perform(post("/api/projects")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(requestJson))
-                .andExpect(status().isOk())
+                .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.id").value(projectId.toString()))
                 .andExpect(jsonPath("$.name").value("Task Manager"));
 
@@ -206,7 +206,7 @@ class ProjectControllerTest {
         UUID projectId = UUID.randomUUID();
 
         mockMvc.perform(delete("/api/projects/{id}", projectId))
-                .andExpect(status().isOk());
+                .andExpect(status().isNoContent());
 
         verify(projectService).deleteById(projectId);
     }

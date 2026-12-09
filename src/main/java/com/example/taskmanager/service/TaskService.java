@@ -2,6 +2,7 @@ package com.example.taskmanager.service;
 
 import com.example.taskmanager.dto.request.TaskCreateRequest;
 import com.example.taskmanager.dto.response.TaskResponse;
+import com.example.taskmanager.exception.ResourceConflictException;
 import com.example.taskmanager.exception.ResourceNotFoundException;
 import com.example.taskmanager.mapper.TaskMapper;
 import com.example.taskmanager.model.Project;
@@ -12,6 +13,7 @@ import com.example.taskmanager.repository.TaskRepository;
 import com.example.taskmanager.repository.UserRepository;
 import com.example.taskmanager.specification.TaskSpecification;
 import com.example.taskmanager.status.TaskStatus;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.stereotype.Service;
@@ -35,15 +37,6 @@ public class TaskService {
         this.taskMapper = taskMapper;
         this.projectRepository = projectRepository;
         this.userRepository = userRepository;
-    }
-
-
-    @Transactional(readOnly = true)
-    public List<TaskResponse> findAll() {
-        return taskRepository.findAllWithAssigneesAndProject()
-                .stream()
-                .map(taskMapper::toResponse)
-                .toList();
     }
 
     @Transactional(readOnly = true)
@@ -85,10 +78,15 @@ public class TaskService {
     @Transactional
     public void deleteById(UUID id) {
         Task task = taskRepository.findById(id)
-                .orElseThrow(() ->
-                        new ResourceNotFoundException("Task not found: " + id));
+                .orElseThrow(() -> new ResourceNotFoundException("Task not found: " + id));
 
-        taskRepository.delete(task);
+        try {
+            taskRepository.delete(task);
+            taskRepository.flush();
+        } catch (DataIntegrityViolationException ex) {
+            throw new ResourceConflictException(
+                    "Task " + id + " cannot be deleted because it is referenced by other resources");
+        }
     }
 
     private Project resolveProject(UUID projectId) {

@@ -105,66 +105,6 @@ class TaskServiceTest {
     }
 
     @Test
-    void findAll_whenTasksExist_returnsListOfTaskResponses() {
-        // Arrange
-        UUID firstTaskId = UUID.randomUUID();
-        UUID secondTaskId = UUID.randomUUID();
-        UUID projectId = UUID.randomUUID();
-        UUID assigneeId = UUID.randomUUID();
-
-        Project project = new Project();
-        project.setId(projectId);
-
-        User assignee = new User();
-        assignee.setId(assigneeId);
-
-        Task firstTask = new Task();
-        firstTask.setTitle("Fix bug");
-        firstTask.setProject(project);
-        firstTask.addAssignee(assignee);
-
-        Task secondTask = new Task();
-        secondTask.setTitle("Write tests");
-        secondTask.setProject(null);
-
-        TaskResponse firstResponse = new TaskResponse(
-                firstTaskId, "Fix bug", null, TaskStatus.TODO, projectId, Set.of(assigneeId)
-        );
-        TaskResponse secondResponse = new TaskResponse(
-                secondTaskId, "Write tests", null, TaskStatus.TODO, null, Set.of()
-        );
-
-        List<TaskResponse> expectedResponses = List.of(firstResponse, secondResponse);
-
-        when(taskRepository.findAllWithAssigneesAndProject()).thenReturn(List.of(firstTask, secondTask));
-        when(taskMapper.toResponse(firstTask)).thenReturn(firstResponse);
-        when(taskMapper.toResponse(secondTask)).thenReturn(secondResponse);
-
-        // Act
-        List<TaskResponse> actualResponses = taskService.findAll();
-
-        // Assert
-        assertEquals(expectedResponses, actualResponses);
-        verify(taskRepository).findAllWithAssigneesAndProject();
-        verify(taskMapper).toResponse(firstTask);
-        verify(taskMapper).toResponse(secondTask);
-    }
-
-    @Test
-    void findAll_whenNoTasksExist_returnsEmptyList() {
-        // Arrange
-        when(taskRepository.findAllWithAssigneesAndProject()).thenReturn(List.of());
-
-        // Act
-        List<TaskResponse> actualResponses = taskService.findAll();
-
-        // Assert
-        assertTrue(actualResponses.isEmpty());
-        verify(taskRepository).findAllWithAssigneesAndProject();
-        verifyNoInteractions(taskMapper);
-    }
-
-    @Test
     void save_whenProjectIdIsNull_createsTaskWithoutProject() {
         // Arrange
         TaskCreateRequest request = new TaskCreateRequest(

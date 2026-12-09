@@ -17,10 +17,6 @@ import java.util.UUID;
 public interface TaskRepository extends JpaRepository<Task, UUID>, JpaSpecificationExecutor<Task> {
 
     @EntityGraph(attributePaths = {"assignees", "project"})
-    @Query("SELECT DISTINCT t FROM Task t")
-    List<Task> findAllWithAssigneesAndProject();
-
-    @EntityGraph(attributePaths = {"assignees", "project"})
     @Query("SELECT t FROM Task t WHERE t.id = :id")
     Optional<Task> findByIdWithAssigneesAndProject(@Param("id") UUID id);
 

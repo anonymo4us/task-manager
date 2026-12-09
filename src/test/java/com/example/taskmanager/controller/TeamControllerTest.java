@@ -128,7 +128,7 @@ class TeamControllerTest {
         mockMvc.perform(post("/api/teams")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(requestJson))
-                .andExpect(status().isOk())
+                .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.id").value(teamId.toString()))
                 .andExpect(jsonPath("$.teamName").value("Backend"))
                 .andExpect(jsonPath("$.specialization").value("Java"));

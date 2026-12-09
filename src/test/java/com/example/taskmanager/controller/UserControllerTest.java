@@ -89,7 +89,7 @@ class UserControllerTest {
         mockMvc.perform(post("/api/users")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(requestJson))
-                .andExpect(status().isOk())
+                .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.id").value(userId.toString()))
                 .andExpect(jsonPath("$.name").value("Alice"))
                 .andExpect(jsonPath("$.department").value("Engineering"));
@@ -154,7 +154,7 @@ class UserControllerTest {
 
         // Act & Assert
         mockMvc.perform(delete("/api/users/{id}", userId))
-                .andExpect(status().isOk());
+                .andExpect(status().isNoContent());
 
         verify(userService).deleteById(userId);
     }

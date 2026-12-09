@@ -4,6 +4,8 @@ import com.example.taskmanager.dto.request.ProjectCreateRequest;
 import com.example.taskmanager.dto.response.ProjectResponse;
 import com.example.taskmanager.service.ProjectService;
 import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -30,12 +32,15 @@ public class ProjectController {
     }
 
     @PostMapping
-    public ProjectResponse save(@Valid @RequestBody ProjectCreateRequest request) {
-        return projectService.save(request);
+    public ResponseEntity<ProjectResponse> save(
+            @Valid @RequestBody ProjectCreateRequest request) {
+        ProjectResponse response = projectService.save(request);
+        return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
     @DeleteMapping("/{id}")
-    public void delete(@PathVariable UUID id) {
+    public ResponseEntity<Void> delete(@PathVariable UUID id) {
         projectService.deleteById(id);
+        return ResponseEntity.noContent().build();
     }
 }

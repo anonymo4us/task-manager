@@ -2,13 +2,16 @@ package com.example.taskmanager.service;
 
 import com.example.taskmanager.dto.request.ProjectCreateRequest;
 import com.example.taskmanager.dto.response.ProjectResponse;
+import com.example.taskmanager.exception.ResourceConflictException;
 import com.example.taskmanager.exception.ResourceNotFoundException;
 import com.example.taskmanager.mapper.ProjectMapper;
 import com.example.taskmanager.model.Project;
 import com.example.taskmanager.model.Team;
 import com.example.taskmanager.repository.ProjectRepository;
 import com.example.taskmanager.repository.TeamRepository;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.UUID;
@@ -51,10 +54,17 @@ public class ProjectService {
                 .orElseThrow(() -> new ResourceNotFoundException("Team not found: " + teamId));
     }
 
+    @Transactional
     public void deleteById(UUID id) {
-        if (!projectRepository.existsById(id)) {
-            throw new ResourceNotFoundException("Project not found: " + id);
+        Project project = projectRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Project not found: " + id));
+
+        try {
+            projectRepository.delete(project);
+            projectRepository.flush();
+        } catch (DataIntegrityViolationException ex) {
+            throw new ResourceConflictException(
+                    "Project " + id + " cannot be deleted because it is referenced by other resources");
         }
-        projectRepository.deleteById(id);
     }
 }

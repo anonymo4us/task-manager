@@ -4,6 +4,8 @@ import com.example.taskmanager.dto.request.UserCreateRequest;
 import com.example.taskmanager.dto.response.UserResponse;
 import com.example.taskmanager.service.UserService;
 import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -30,12 +32,15 @@ public class UserController {
     }
 
     @PostMapping
-    public UserResponse save(@Valid @RequestBody UserCreateRequest request) {
-        return userService.save(request);
+    public ResponseEntity<UserResponse> save(
+            @Valid @RequestBody UserCreateRequest request) {
+        UserResponse response = userService.save(request);
+        return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
     @DeleteMapping("/{id}")
-    public void delete(@PathVariable UUID id) {
+    public ResponseEntity<Void> delete(@PathVariable UUID id) {
         userService.deleteById(id);
+        return ResponseEntity.noContent().build();
     }
 }

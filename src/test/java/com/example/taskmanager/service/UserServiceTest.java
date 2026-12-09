@@ -2,6 +2,7 @@ package com.example.taskmanager.service;
 
 import com.example.taskmanager.dto.request.UserCreateRequest;
 import com.example.taskmanager.dto.response.UserResponse;
+import com.example.taskmanager.exception.ResourceConflictException;
 import com.example.taskmanager.exception.ResourceNotFoundException;
 import com.example.taskmanager.mapper.UserMapper;
 import com.example.taskmanager.model.Team;
@@ -13,6 +14,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.dao.DataIntegrityViolationException;
 
 import java.util.List;
 import java.util.Optional;
@@ -236,16 +238,19 @@ class UserServiceTest {
     void deleteById_whenUserExists_deletesUser() {
         // Arrange
         UUID userId = UUID.randomUUID();
+        User user = new User();
+        user.setId(userId);
 
-        when(userRepository.existsById(userId))
-                .thenReturn(true);
+        when(userRepository.findById(userId))
+                .thenReturn(Optional.of(user));
 
         // Act
         userService.deleteById(userId);
 
         // Assert
-        verify(userRepository).existsById(userId);
-        verify(userRepository).deleteById(userId);
+        verify(userRepository).findById(userId);
+        verify(userRepository).delete(user);
+        verify(userRepository).flush();
     }
 
     @Test
@@ -253,16 +258,17 @@ class UserServiceTest {
         // Arrange
         UUID userId = UUID.randomUUID();
 
-        when(userRepository.existsById(userId))
-                .thenReturn(false);
+        when(userRepository.findById(userId))
+                .thenReturn(Optional.empty());
 
         // Act & Assert
         assertThatThrownBy(() -> userService.deleteById(userId))
                 .isInstanceOf(ResourceNotFoundException.class)
                 .hasMessageContaining("User not found: " + userId);
 
-        verify(userRepository).existsById(userId);
-        verify(userRepository, never()).deleteById(userId);
+        verify(userRepository).findById(userId);
+        verify(userRepository, never()).delete(any());
+        verify(userRepository, never()).flush();
     }
 
     @Test
@@ -278,5 +284,28 @@ class UserServiceTest {
         assertEquals(List.of(), actualResponses);
         verify(userRepository).findAll();
         verifyNoInteractions(userMapper);
+    }
+
+    @Test
+    void deleteById_whenUserIsReferenced_throwsResourceConflictException() {
+        // Arrange
+        UUID userId = UUID.randomUUID();
+        User user = new User();
+        user.setId(userId);
+
+        when(userRepository.findById(userId))
+                .thenReturn(Optional.of(user));
+
+        doThrow(new DataIntegrityViolationException("Foreign key violation"))
+                .when(userRepository).flush();
+
+        // Act & Assert
+        assertThatThrownBy(() -> userService.deleteById(userId))
+                .isInstanceOf(ResourceConflictException.class)
+                .hasMessageContaining(userId.toString());
+
+        verify(userRepository).findById(userId);
+        verify(userRepository).delete(user);
+        verify(userRepository).flush();
     }
 }

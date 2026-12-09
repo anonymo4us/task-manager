@@ -2,13 +2,16 @@ package com.example.taskmanager.service;
 
 import com.example.taskmanager.dto.request.UserCreateRequest;
 import com.example.taskmanager.dto.response.UserResponse;
+import com.example.taskmanager.exception.ResourceConflictException;
 import com.example.taskmanager.exception.ResourceNotFoundException;
 import com.example.taskmanager.mapper.UserMapper;
 import com.example.taskmanager.model.Team;
 import com.example.taskmanager.model.User;
 import com.example.taskmanager.repository.TeamRepository;
 import com.example.taskmanager.repository.UserRepository;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.UUID;
@@ -53,10 +56,17 @@ public class UserService {
             .orElseThrow(() -> new ResourceNotFoundException("Team not found"));
     }
 
+    @Transactional
     public void deleteById(UUID id) {
-        if (!userRepository.existsById(id)) {
-            throw new ResourceNotFoundException("User not found: " + id);
+        User user = userRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found: " + id));
+
+        try {
+            userRepository.delete(user);
+            userRepository.flush();
+        } catch (DataIntegrityViolationException ex) {
+            throw new ResourceConflictException(
+                    "User " + id + " cannot be deleted because it is referenced by other resources");
         }
-        userRepository.deleteById(id);
     }
 }

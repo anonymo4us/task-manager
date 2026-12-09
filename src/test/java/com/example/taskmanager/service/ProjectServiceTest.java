@@ -2,6 +2,7 @@ package com.example.taskmanager.service;
 
 import com.example.taskmanager.dto.request.ProjectCreateRequest;
 import com.example.taskmanager.dto.response.ProjectResponse;
+import com.example.taskmanager.exception.ResourceConflictException;
 import com.example.taskmanager.exception.ResourceNotFoundException;
 import com.example.taskmanager.mapper.ProjectMapper;
 import com.example.taskmanager.model.Project;
@@ -13,6 +14,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.dao.DataIntegrityViolationException;
 
 import java.util.List;
 import java.util.Optional;
@@ -206,16 +208,19 @@ class ProjectServiceTest {
     void deleteById_whenProjectExists_deletesProject() {
         // Arrange
         UUID projectId = UUID.randomUUID();
+        Project project = new Project();
+        project.setId(projectId);
 
-        when(projectRepository.existsById(projectId))
-                .thenReturn(true);
+        when(projectRepository.findById(projectId))
+                .thenReturn(Optional.of(project));
 
         // Act
         projectService.deleteById(projectId);
 
         // Assert
-        verify(projectRepository).existsById(projectId);
-        verify(projectRepository).deleteById(projectId);
+        verify(projectRepository).findById(projectId);
+        verify(projectRepository).delete(project);
+        verify(projectRepository).flush();
     }
 
     @Test
@@ -223,16 +228,39 @@ class ProjectServiceTest {
         // Arrange
         UUID projectId = UUID.randomUUID();
 
-        when(projectRepository.existsById(projectId))
-                .thenReturn(false);
+        when(projectRepository.findById(projectId))
+                .thenReturn(Optional.empty());
 
         // Act & Assert
         assertThatThrownBy(() -> projectService.deleteById(projectId))
                 .isInstanceOf(ResourceNotFoundException.class)
                 .hasMessage("Project not found: " + projectId);
 
-        verify(projectRepository).existsById(projectId);
-        verify(projectRepository, never()).deleteById(projectId);
+        verify(projectRepository).findById(projectId);
+        verify(projectRepository, never()).delete(any());
+        verify(projectRepository, never()).flush();
     }
 
+    @Test
+    void deleteById_whenProjectIsReferenced_throwsResourceConflictException() {
+        // Arrange
+        UUID projectId = UUID.randomUUID();
+        Project project = new Project();
+        project.setId(projectId);
+
+        when(projectRepository.findById(projectId))
+                .thenReturn(Optional.of(project));
+
+        doThrow(new DataIntegrityViolationException("Foreign key violation"))
+                .when(projectRepository).flush();
+
+        // Act & Assert
+        assertThatThrownBy(() -> projectService.deleteById(projectId))
+                .isInstanceOf(ResourceConflictException.class)
+                .hasMessageContaining(projectId.toString());
+
+        verify(projectRepository).findById(projectId);
+        verify(projectRepository).delete(project);
+        verify(projectRepository).flush();
+    }
 }

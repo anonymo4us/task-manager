@@ -62,7 +62,7 @@ class TaskRepositoryTest {
 
     @Test
     void findAllWithAssignees_shouldReturnEmptyListWhenNoTasksExist() {
-        List<Task> result = taskRepository.findAllWithAssigneesAndProject();
+        List<Task> result = taskRepository.findAll(Specification.unrestricted());
 
         assertThat(result).isEmpty();
     }
@@ -88,7 +88,7 @@ class TaskRepositoryTest {
 
         Task savedTask = taskRepository.save(task);
 
-        List<Task> result = taskRepository.findAllWithAssigneesAndProject();
+        List<Task> result = taskRepository.findAll(Specification.unrestricted());
 
         assertThat(result).hasSize(1);
 
@@ -108,7 +108,7 @@ class TaskRepositoryTest {
         task.setTitle("WoW");
         Task savedTask = taskRepository.save(task);
 
-        List<Task> result = taskRepository.findAllWithAssigneesAndProject();
+        List<Task> result = taskRepository.findAll(Specification.unrestricted());
 
         assertThat(result).hasSize(1);
         Task loaded = result.get(0);
@@ -144,7 +144,7 @@ class TaskRepositoryTest {
 
         Task savedWithoutAssignees = taskRepository.save(taskWithoutAssignees);
 
-        List<Task> result = taskRepository.findAllWithAssigneesAndProject();
+        List<Task> result = taskRepository.findAll(Specification.unrestricted());
 
         assertThat(result).hasSize(2);
 
@@ -264,7 +264,7 @@ class TaskRepositoryTest {
         statistics.clear();
 
         // Act
-        List<Task> result = taskRepository.findAllWithAssigneesAndProject();
+        List<Task> result = taskRepository.findAll(Specification.unrestricted());
 
         long queryCount = statistics.getPrepareStatementCount();
         System.out.println("SQL queries executed by findAllWithAssigneesAndProject: " + queryCount);
