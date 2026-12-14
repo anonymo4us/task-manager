@@ -14,6 +14,8 @@ import org.hibernate.stat.Statistics;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
@@ -264,13 +266,13 @@ class TaskRepositoryTest {
         statistics.clear();
 
         // Act
-        List<Task> result = taskRepository.findAll(Specification.unrestricted());
+        Page<Task> result = taskRepository.findAll(
+                Specification.unrestricted(),
+                PageRequest.of(0, 3)
+        );
 
-        long queryCount = statistics.getPrepareStatementCount();
-        System.out.println("SQL queries executed by findAllWithAssigneesAndProject: " + queryCount);
-
-        assertThat(queryCount).isEqualTo(1);
         assertThat(result).hasSize(3);
+
         assertThat(result).allSatisfy(task -> {
             assertThat(task.getProject()).isNotNull();
             assertThat(task.getProject().getName()).isEqualTo("Task Manager");
@@ -280,7 +282,12 @@ class TaskRepositoryTest {
                     .extracting(User::getName)
                     .containsExactlyInAnyOrder("Alice", "Bob");
         });
-        assertThat(statistics.getPrepareStatementCount()).isEqualTo(1);
+
+        long queryCount = statistics.getPrepareStatementCount();
+
+        System.out.println("SQL queries executed by findAllWithAssigneesAndProject: " + queryCount);
+
+        assertThat(queryCount).isEqualTo(3);
     }
 
     @Test

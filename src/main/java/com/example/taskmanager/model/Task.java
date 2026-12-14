@@ -3,6 +3,7 @@ package com.example.taskmanager.model;
 import com.example.taskmanager.exception.InvalidTaskStatusTransitionException;
 import com.example.taskmanager.status.TaskStatus;
 import jakarta.persistence.*;
+import org.hibernate.annotations.BatchSize;
 import org.hibernate.annotations.UuidGenerator;
 
 import java.util.HashSet;
@@ -32,6 +33,7 @@ public class Task {
     private Project project;
 
     @ManyToMany(fetch = FetchType.LAZY)
+    @BatchSize(size = 50)
     @JoinTable(
             name = "task_assignees",
             joinColumns = @JoinColumn(name = "task_id"),

@@ -7,11 +7,16 @@ import com.example.taskmanager.exception.InvalidTaskStatusTransitionException;
 import com.example.taskmanager.exception.ResourceNotFoundException;
 import com.example.taskmanager.service.TaskService;
 import com.example.taskmanager.status.TaskStatus;
+import com.example.taskmanager.validation.SortValidator;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -28,7 +33,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(TaskController.class)
-@Import(GlobalExceptionHandler.class)
+@Import({GlobalExceptionHandler.class, SortValidator.class})
 class TaskControllerTest {
 
     @Autowired
@@ -38,7 +43,7 @@ class TaskControllerTest {
     private TaskService taskService;
 
     @Test
-    void findAll_returnsListOfTasks() throws Exception {
+    void findAll_returnsPageOfTasks() throws Exception {
         // Arrange
         UUID taskId = UUID.randomUUID();
         UUID projectId = UUID.randomUUID();
@@ -53,34 +58,58 @@ class TaskControllerTest {
                 Set.of(assigneeId)
         );
 
-        when(taskService.findAll(null, null)).thenReturn(List.of(taskResponse));
+        Page<TaskResponse> page = new PageImpl<>(
+                List.of(taskResponse),
+                PageRequest.of(0, 10),
+                1
+        );
+
+        when(taskService.findAll(eq(null), eq(null), any(Pageable.class))).thenReturn(page);
 
         // Act & Assert
         mockMvc.perform(get("/api/tasks"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(1))
-                .andExpect(jsonPath("$[0].id").value(taskId.toString()))
-                .andExpect(jsonPath("$[0].title").value("Fix bug"))
-                .andExpect(jsonPath("$[0].description").value("Critical bug"))
-                .andExpect(jsonPath("$[0].projectId").value(projectId.toString()))
-                .andExpect(jsonPath("$[0].assigneeIds.length()").value(1))
-                .andExpect(jsonPath("$[0].assigneeIds[0]").value(assigneeId.toString()));
+                .andExpect(jsonPath("$.content.length()").value(1))
+                .andExpect(jsonPath("$.content[0].id").value(taskId.toString()))
+                .andExpect(jsonPath("$.content[0].title").value("Fix bug"))
+                .andExpect(jsonPath("$.content[0].description").value("Critical bug"))
+                .andExpect(jsonPath("$.content[0].projectId").value(projectId.toString()))
+                .andExpect(jsonPath("$.content[0].assigneeIds.length()").value(1))
+                .andExpect(jsonPath("$.content[0].assigneeIds[0]").value(assigneeId.toString()))
+                .andExpect(jsonPath("$.totalElements").value(1))
+                .andExpect(jsonPath("$.totalPages").value(1))
+                .andExpect(jsonPath("$.number").value(0))
+                .andExpect(jsonPath("$.size").value(10));
 
-        verify(taskService).findAll(null, null);
+        verify(taskService).findAll(eq(null), eq(null), any(Pageable.class));
     }
 
     @Test
-    void findAll_returnsEmptyList() throws Exception {
+    void findAll_returnsEmptyPage() throws Exception {
         // Arrange
-        when(taskService.findAll(null, null)).thenReturn(List.of());
+
+        Page<TaskResponse> page = new PageImpl<>(
+                List.of(),
+                PageRequest.of(0, 10),
+                0
+        );
+
+        when(taskService.findAll(
+                eq(null),
+                eq(null),
+                any(Pageable.class))).thenReturn(page);
 
         // Act & Assert
         mockMvc.perform(get("/api/tasks"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$").isArray())
-                .andExpect(jsonPath("$.length()").value(0));
+                .andExpect(jsonPath("$.content").isArray())
+                .andExpect(jsonPath("$.content.length()").value(0))
+                .andExpect(jsonPath("$.totalElements").value(0))
+                .andExpect(jsonPath("$.totalPages").value(0))
+                .andExpect(jsonPath("$.number").value(0))
+                .andExpect(jsonPath("$.size").value(10));
 
-        verify(taskService).findAll(null, null);
+        verify(taskService).findAll(eq(null), eq(null), any(Pageable.class));
     }
 
     @Test
@@ -464,18 +493,33 @@ class TaskControllerTest {
                 TaskStatus.IN_PROGRESS, null, Set.of()
         );
 
-        when(taskService.findAll(TaskStatus.IN_PROGRESS, null))
-                .thenReturn(List.of(taskResponse));
+        Page<TaskResponse> page = new PageImpl<>(
+                List.of(taskResponse),
+                PageRequest.of(0, 10),
+                1
+        );
+
+        when(taskService.findAll(
+                eq(TaskStatus.IN_PROGRESS),
+                eq(null),
+                any(Pageable.class))).thenReturn(page);
 
         // Act & Assert
         mockMvc.perform(get("/api/tasks")
                         .param("status", "IN_PROGRESS"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(1))
-                .andExpect(jsonPath("$[0].id").value(taskId.toString()))
-                .andExpect(jsonPath("$[0].status").value("IN_PROGRESS"));
+                .andExpect(jsonPath("$.content.length()").value(1))
+                .andExpect(jsonPath("$.content[0].id").value(taskId.toString()))
+                .andExpect(jsonPath("$.content[0].status").value("IN_PROGRESS"))
+                .andExpect(jsonPath("$.totalElements").value(1))
+                .andExpect(jsonPath("$.number").value(0))
+                .andExpect(jsonPath("$.size").value(10));
 
-        verify(taskService).findAll(TaskStatus.IN_PROGRESS, null);
+        verify(taskService).findAll(
+                eq(TaskStatus.IN_PROGRESS),
+                eq(null),
+                any(Pageable.class));
+
         verifyNoMoreInteractions(taskService);
     }
 
@@ -490,18 +534,33 @@ class TaskControllerTest {
                 TaskStatus.TODO, projectId, Set.of()
         );
 
-        when(taskService.findAll(null, projectId))
-                .thenReturn(List.of(taskResponse));
+        Page<TaskResponse> page = new PageImpl<>(
+                List.of(taskResponse),
+                PageRequest.of(0, 10),
+                1
+        );
+
+        when(taskService.findAll(
+                eq(null),
+                eq(projectId),
+                any(Pageable.class))).thenReturn(page);
 
         // Act & Assert
         mockMvc.perform(get("/api/tasks")
                         .param("projectId", projectId.toString()))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(1))
-                .andExpect(jsonPath("$[0].id").value(taskId.toString()))
-                .andExpect(jsonPath("$[0].projectId").value(projectId.toString()));
+                .andExpect(jsonPath("$.content.length()").value(1))
+                .andExpect(jsonPath("$.content[0].id").value(taskId.toString()))
+                .andExpect(jsonPath("$.content[0].projectId").value(projectId.toString()))
+                .andExpect(jsonPath("$.totalElements").value(1))
+                .andExpect(jsonPath("$.number").value(0))
+                .andExpect(jsonPath("$.size").value(10));
 
-        verify(taskService).findAll(null, projectId);
+        verify(taskService).findAll(
+                eq(null),
+                eq(projectId),
+                any(Pageable.class));
+
         verifyNoMoreInteractions(taskService);
     }
 
@@ -517,20 +576,35 @@ class TaskControllerTest {
                 TaskStatus.IN_PROGRESS, projectId, Set.of(assigneeId)
         );
 
-        when(taskService.findAll(TaskStatus.IN_PROGRESS, projectId))
-                .thenReturn(List.of(taskResponse));
+        Page<TaskResponse> page = new PageImpl<>(
+                List.of(taskResponse),
+                PageRequest.of(0, 10),
+                1
+        );
+
+        when(taskService.findAll(
+                eq(TaskStatus.IN_PROGRESS),
+                eq(projectId),
+                any(Pageable.class))).thenReturn(page);
 
         // Act & Assert
         mockMvc.perform(get("/api/tasks")
                         .param("status", "IN_PROGRESS")
                         .param("projectId", projectId.toString()))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(1))
-                .andExpect(jsonPath("$[0].id").value(taskId.toString()))
-                .andExpect(jsonPath("$[0].status").value("IN_PROGRESS"))
-                .andExpect(jsonPath("$[0].projectId").value(projectId.toString()));
+                .andExpect(jsonPath("$.content.length()").value(1))
+                .andExpect(jsonPath("$.content[0].id").value(taskId.toString()))
+                .andExpect(jsonPath("$.content[0].status").value("IN_PROGRESS"))
+                .andExpect(jsonPath("$.content[0].projectId").value(projectId.toString()))
+                .andExpect(jsonPath("$.totalElements").value(1))
+                .andExpect(jsonPath("$.number").value(0))
+                .andExpect(jsonPath("$.size").value(10));
 
-        verify(taskService).findAll(TaskStatus.IN_PROGRESS, projectId);
+        verify(taskService).findAll(
+                eq(TaskStatus.IN_PROGRESS),
+                eq(projectId),
+                any(Pageable.class));
+
         verifyNoMoreInteractions(taskService);
     }
 

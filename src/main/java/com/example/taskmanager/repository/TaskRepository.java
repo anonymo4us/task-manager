@@ -1,6 +1,8 @@
 package com.example.taskmanager.repository;
 
 import com.example.taskmanager.model.Task;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -9,7 +11,6 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
-import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -20,7 +21,7 @@ public interface TaskRepository extends JpaRepository<Task, UUID>, JpaSpecificat
     @Query("SELECT t FROM Task t WHERE t.id = :id")
     Optional<Task> findByIdWithAssigneesAndProject(@Param("id") UUID id);
 
-    @EntityGraph(attributePaths = {"assignees", "project"})
+    @EntityGraph(attributePaths = {"project"})
     @Override
-    List<Task> findAll(Specification<Task> specification);
+    Page<Task> findAll(Specification<Task> specification, Pageable pageable);
 }

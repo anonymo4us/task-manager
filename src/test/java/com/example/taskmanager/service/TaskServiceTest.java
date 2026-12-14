@@ -17,6 +17,10 @@ import org.mockito.ArgumentMatchers;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 
 import java.util.HashSet;
@@ -420,6 +424,14 @@ class TaskServiceTest {
         Task secondTask = new Task();
         secondTask.setTitle("Write tests");
 
+        Pageable pageable = PageRequest.of(0, 10);
+
+        Page<Task> taskPage = new PageImpl<>(
+                List.of(firstTask, secondTask),
+                pageable,
+                2
+        );
+
         TaskResponse firstResponse = new TaskResponse(
                 UUID.randomUUID(), "Fix bug", null,
                 TaskStatus.TODO, projectId, Set.of(assigneeId)
@@ -429,19 +441,24 @@ class TaskServiceTest {
                 TaskStatus.TODO, null, Set.of()
         );
 
-        when(taskRepository.findAll(ArgumentMatchers.<Specification<Task>>any()))
-                .thenReturn(List.of(firstTask, secondTask));
+        when(taskRepository.findAll(
+                ArgumentMatchers.<Specification<Task>>any(),
+                any(Pageable.class)
+        )).thenReturn(taskPage);
         when(taskMapper.toResponse(firstTask)).thenReturn(firstResponse);
         when(taskMapper.toResponse(secondTask)).thenReturn(secondResponse);
 
         // Act
-        List<TaskResponse> actualResponses = taskService.findAll(null, null);
-
+        Page<TaskResponse> actualResponses =
+                taskService.findAll(null, null, pageable);
         // Assert
-        assertEquals(List.of(firstResponse, secondResponse), actualResponses);
-        verify(taskRepository).findAll(ArgumentMatchers.<Specification<Task>>any());
-        verify(taskMapper).toResponse(firstTask);
-        verify(taskMapper).toResponse(secondTask);
+        assertEquals(List.of(firstResponse, secondResponse), actualResponses.getContent());
+        assertEquals(2, actualResponses.getTotalElements());
+
+        verify(taskRepository).findAll(
+                ArgumentMatchers.<Specification<Task>>any(),
+                eq(pageable)
+        );
     }
 
     @Test
@@ -475,17 +492,32 @@ class TaskServiceTest {
                 Set.of(assigneeId)
         );
 
-        when(taskRepository.findAll(ArgumentMatchers.<Specification<Task>>any()))
-                .thenReturn(List.of(matchingTask));
+        Pageable pageable = PageRequest.of(0, 10);
+
+        Page<Task> taskPage = new PageImpl<>(
+                List.of(matchingTask),
+                pageable,
+                1
+        );
+
+        when(taskRepository.findAll(
+                ArgumentMatchers.<Specification<Task>>any(),
+                any(Pageable.class)
+        )).thenReturn(taskPage);
         when(taskMapper.toResponse(matchingTask)).thenReturn(expectedResponse);
 
         // Act
-        List<TaskResponse> actualResponses = taskService.findAll(TaskStatus.IN_PROGRESS, null);
+        Page<TaskResponse> actualResponses =
+                taskService.findAll(TaskStatus.IN_PROGRESS, null, pageable);
 
         // Assert
-        assertEquals(List.of(expectedResponse), actualResponses);
+        assertEquals(List.of(expectedResponse), actualResponses.getContent());
+        assertEquals(1, actualResponses.getTotalElements());
 
-        verify(taskRepository).findAll(ArgumentMatchers.<Specification<Task>>any());
+        verify(taskRepository).findAll(
+                ArgumentMatchers.<Specification<Task>>any(),
+                eq(pageable)
+        );
         verify(taskMapper).toResponse(matchingTask);
         verifyNoMoreInteractions(taskMapper);
     }
@@ -525,20 +557,36 @@ class TaskServiceTest {
                 Set.of(assigneeId)
         );
 
-        when(taskRepository.findAll(ArgumentMatchers.<Specification<Task>>any()))
-                .thenReturn(List.of(matchingTask));
+        Pageable pageable = PageRequest.of(0, 10);
+
+        Page<Task> taskPage = new PageImpl<>(
+                List.of(matchingTask),
+                pageable,
+                1
+        );
+
+        when(taskRepository.findAll(
+                ArgumentMatchers.<Specification<Task>>any(),
+                any(Pageable.class)
+        )).thenReturn(taskPage);
         when(taskMapper.toResponse(matchingTask)).thenReturn(expectedResponse);
 
         // Act
-        List<TaskResponse> actualResponses = taskService.findAll(null, projectId);
+        Page<TaskResponse> actualResponses =
+                taskService.findAll(null, projectId, pageable);
 
         // Assert
-        assertEquals(List.of(expectedResponse), actualResponses);
+        assertEquals(List.of(expectedResponse), actualResponses.getContent());
+        assertEquals(1, actualResponses.getTotalElements());
 
-        verify(taskRepository).findAll(ArgumentMatchers.<Specification<Task>>any());
+        verify(taskRepository).findAll(
+                ArgumentMatchers.<Specification<Task>>any(),
+                eq(pageable)
+        );
         verify(taskMapper).toResponse(matchingTask);
         verifyNoMoreInteractions(taskMapper);
     }
+
 
     @Test
     void findAll_withStatusAndProjectIdFilters_shouldReturnMatchingTasks() {
@@ -586,18 +634,32 @@ class TaskServiceTest {
                 Set.of(assigneeId)
         );
 
-        when(taskRepository.findAll(ArgumentMatchers.<Specification<Task>>any()))
-                .thenReturn(List.of(matchingTask));
+        Pageable pageable = PageRequest.of(0, 10);
+
+        Page<Task> taskPage = new PageImpl<>(
+                List.of(matchingTask),
+                pageable,
+                1
+        );
+
+        when(taskRepository.findAll(
+                ArgumentMatchers.<Specification<Task>>any(),
+                any(Pageable.class)
+        )).thenReturn(taskPage);
         when(taskMapper.toResponse(matchingTask)).thenReturn(expectedResponse);
 
         // Act
-        List<TaskResponse> actualResponses =
-                taskService.findAll(TaskStatus.IN_PROGRESS, targetProjectId);
+        Page<TaskResponse> actualResponses =
+                taskService.findAll(TaskStatus.IN_PROGRESS, targetProjectId, pageable);
 
         // Assert
-        assertEquals(List.of(expectedResponse), actualResponses);
+        assertEquals(List.of(expectedResponse), actualResponses.getContent());
+        assertEquals(1, actualResponses.getTotalElements());
 
-        verify(taskRepository).findAll(ArgumentMatchers.<Specification<Task>>any());
+        verify(taskRepository).findAll(
+                ArgumentMatchers.<Specification<Task>>any(),
+                eq(pageable)
+        );
         verify(taskMapper).toResponse(matchingTask);
         verifyNoMoreInteractions(taskMapper);
     }

@@ -14,6 +14,8 @@ import com.example.taskmanager.repository.UserRepository;
 import com.example.taskmanager.specification.TaskSpecification;
 import com.example.taskmanager.status.TaskStatus;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.stereotype.Service;
@@ -40,7 +42,7 @@ public class TaskService {
     }
 
     @Transactional(readOnly = true)
-    public List<TaskResponse> findAll(TaskStatus status, UUID projectId) {
+    public Page<TaskResponse> findAll(TaskStatus status, UUID projectId, Pageable pageable) {
         Specification<Task> specification = Specification.unrestricted();
 
         if (status != null) {
@@ -51,10 +53,8 @@ public class TaskService {
             specification = specification.and(TaskSpecification.hasProjectId(projectId));
         }
 
-        return taskRepository.findAll(specification)
-                .stream()
-                .map(taskMapper::toResponse)
-                .toList();
+        return taskRepository.findAll(specification, pageable)
+                .map(taskMapper::toResponse);
     }
 
     @Transactional(readOnly = true)
