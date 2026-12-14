@@ -74,10 +74,14 @@ class TaskRepositoryTest {
         User alice = new User();
         alice.setName("Alice");
         alice.setDepartment("Backend");
+        alice.setEmail("alice@example.test");
+        alice.setPasswordHash("test-hash");
 
         User bob = new User();
         bob.setName("Bob");
         bob.setDepartment("QA");
+        bob.setEmail("bob@example.test");
+        bob.setPasswordHash("test-hash");
 
         User savedAlice = userRepository.save(alice);
         User savedBob = userRepository.save(bob);
@@ -125,10 +129,14 @@ class TaskRepositoryTest {
         User alice = new User();
         alice.setName("Alice");
         alice.setDepartment("Backend");
+        alice.setEmail("alice@example.test");
+        alice.setPasswordHash("test-hash");
 
         User bob = new User();
         bob.setName("Bob");
         bob.setDepartment("QA");
+        bob.setEmail("bob@example.test");
+        bob.setPasswordHash("test-hash");
 
         User savedAlice = userRepository.save(alice);
         User savedBob = userRepository.save(bob);
@@ -190,6 +198,8 @@ class TaskRepositoryTest {
         User user = new User();
         user.setName("Alice");
         user.setDepartment("Backend");
+        user.setEmail("alice@example.test");
+        user.setPasswordHash("test-hash");
         User savedUser = userRepository.save(user);
 
         Task task = new Task();
@@ -241,11 +251,15 @@ class TaskRepositoryTest {
         User alice = new User();
         alice.setName("Alice");
         alice.setDepartment("Backend");
+        alice.setEmail("alice@example.test");
+        alice.setPasswordHash("test-hash");
         User savedAlice = userRepository.save(alice);
 
         User bob = new User();
         bob.setName("Bob");
         bob.setDepartment("QA");
+        bob.setEmail("bob@example.test");
+        bob.setPasswordHash("test-hash");
         User savedBob = userRepository.save(bob);
 
         for (int i = 0; i < 3; i++) {
