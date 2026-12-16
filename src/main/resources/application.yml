@@ -25,4 +25,5 @@ server:
 logging:
     level:
       org.hibernate.SQL: debug
+      org.springframework.security: DEBUG
       org.hibernate.orm.jdbc.bind: trace
