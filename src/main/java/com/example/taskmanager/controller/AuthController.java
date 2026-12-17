@@ -1,5 +1,6 @@
 package com.example.taskmanager.controller;
 
+import com.example.taskmanager.dto.request.LoginRequest;
 import com.example.taskmanager.dto.request.RegisterRequest;
 import com.example.taskmanager.dto.response.RegisterResponse;
 import com.example.taskmanager.service.AuthService;
@@ -27,5 +28,13 @@ public class AuthController {
 
         RegisterResponse registerResponse = authService.register(request);
         return ResponseEntity.status(HttpStatus.CREATED).body(registerResponse);
+    }
+
+    @PostMapping("/login")
+    public ResponseEntity<Void> login(
+            @Valid @RequestBody LoginRequest request
+            ) {
+        authService.login(request);
+        return ResponseEntity.ok().build();
     }
 }
